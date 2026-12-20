@@ -32,14 +32,12 @@ ENV/
 env.bak/
 venv.bak/
 
-# IDEs
-# .vscode/ contains personal settings (shared config at Projects/.vscode/)
+# IDEs (.vscode/ holds personal settings)
 .vscode/
 .idea/
 *.swp
 *.swo
 *~
-.DS_Store
 
 # Testing
 .pytest_cache/
@@ -88,11 +86,6 @@ logs/
 .env.local
 .env.*.local
 
-# Build artifacts
-*.egg-info/
-dist/
-build/
-
 # Documentation
 docs/_build/
 site/
@@ -110,11 +103,6 @@ docs/internal
 # Legacy requirements files (using pyproject.toml instead)
 requirements.txt
 requirements-*.txt
-
-# Rust (for future Rust extensions)
-target/
-Cargo.lock
-**/*.rs.bk
 
 # Mac
 .DS_Store

@@ -7,9 +7,13 @@ data-quality dimensions. An SDK, not a platform.
 
 ## Before touching code
 
-Read `ARCHITECTURE.md` (module layout, dependency chain) and
-`DEVELOPMENT_PLAN.md` (phases, sprints, definitions of done). A change is in
-scope only if the current sprint's DoD covers it.
+Read `ARCHITECTURE.md` (module layout, dependency chain) and the active task
+file: run `echo "$CLD_TASK_FILE"` to get its path. A change is in scope only
+if the ratified plan in that file covers it. If the variable is empty, the
+file is missing, or the plan lacks something you need, stop and ask the
+owner; do not guess. Keep no notes between tasks: what must outlive a task
+goes into the task file. `DEVELOPMENT_PLAN.md` is history: open it only when
+the task file points to a section.
 
 ## Commands
 
@@ -22,6 +26,9 @@ scope only if the current sprint's DoD covers it.
 
 ## Working loop
 
+- One task at a time, in two steps, each in a fresh context: `/task-build`,
+  then `/task-review`. The review never runs in the session that built the
+  change.
 - Completion contract: before declaring any task done, run `make check-all`
   yourself and include an output summary in your report. Any red gate means
   the task is not done — keep fixing. Never claim completion without a

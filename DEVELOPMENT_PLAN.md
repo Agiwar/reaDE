@@ -8,11 +8,11 @@
 
 ## 1. Three loops
 
-| Loop | When it runs | Steps |
-|---|---|---|
-| **Design loop** | Once, at the start (Phase 0) | Purpose & scope → API contract → architecture spike → design review |
-| **Sprint loop** | Every sprint | Implement → test → code review → optimize |
-| **Release loop** | End of every phase | Docs → version bump → tag → collect feedback; publishing starts at Phase 4 (Phase 1 gate amendment) |
+| Loop             | When it runs                 | Steps                                                                                               |
+|------------------|------------------------------|-----------------------------------------------------------------------------------------------------|
+| **Design loop**  | Once, at the start (Phase 0) | Purpose & scope → API contract → architecture spike → design review                                 |
+| **Sprint loop**  | Every sprint                 | Implement → test → code review → optimize                                                           |
+| **Release loop** | End of every phase           | Docs → version bump → tag → collect feedback; publishing starts at Phase 4 (Phase 1 gate amendment) |
 
 Rule: a sprint is **done** only when its definition of done (DoD) passes.
 A phase is **done** only when its release tag exists.
@@ -21,7 +21,7 @@ A phase is **done** only when its release tag exists.
 
 ## 2. Dependency chain
 
-```
+```text
 config → db → sql → data_io → validation → dq
             (core/ underpins everything)
 ```
@@ -36,7 +36,8 @@ Goal: entire chain importable and runnable end-to-end with minimal happy-path co
 Public API surface is drafted here and treated as frozen afterward
 (changes after this require a design-review note in the PR).
 
-**Sprint 0.1 — Core & tooling**
+#### Sprint 0.1 — Core & tooling
+
 - `core/`: interfaces (Protocols), enums, errors, models
 - Tooling: `pyproject.toml`, `uv`, `ruff`, `mypy` (strict), `pytest`,
   `bandit`, `pre-commit`, GitHub Actions CI
@@ -45,7 +46,7 @@ Public API surface is drafted here and treated as frozen afterward
 - DoD: CI green; `import reade` works; every public interface has a
   Google-style docstring
 
-**Sprint 0.2 — Thin implementations across the whole chain**
+#### Sprint 0.2 — Thin implementations across the whole chain
 
 Re-lands parked code from the `archive/pre-skeleton` branch. The `core/base`
 ABCs return only after design review; `ConnectionBase.connection` swaps
@@ -71,13 +72,15 @@ usable release — this closes the "everything 30%, nothing shippable" risk.
 
 ### Phase 1 — config + db hardening → `v0.1.0`
 
-**Sprint 1.1 — config**
+#### Sprint 1.1 — config
+
 - JSON / YAML loaders, auto-locate, env-var overrides
 - Typed config objects (decide: pydantic vs. stdlib dataclasses — record the
   decision and rationale in the PR)
 - DoD: ≥90% coverage on module; README section; example
 
-**Sprint 1.2 — db**
+#### Sprint 1.2 — db
+
 - Connection lifecycle, health check, retry policy (connect-scoped:
   bounded attempts, doubling backoff, per-attempt timeout; statement
   execution is never retried — auto-retrying writes is a correctness
@@ -105,7 +108,8 @@ consumer benefit, and the tag keeps the phase installable via
 
 ### Phase 2 — sql + data_io → `v0.2.0`
 
-**Sprint 2.1 — sql**
+#### Sprint 2.1 — sql
+
 - Render contract: `render_template` is rebuilt around
   `RenderedQuery(sql, params)` — values never appear in SQL text. A
   `bind` filter registers each value in `params` and emits the dialect's
@@ -139,7 +143,7 @@ consumer benefit, and the tag keeps the phase installable via
   caveat is removed by the PR that ships `ident` (the general pre-alpha
   and not-yet-published notes stay until their own milestones).
 
-**Sprint T1 — verification-loop tooling (chore)**
+#### Sprint T1 — verification-loop tooling (chore)
 
 Lands before Sprint 2.2 so data_io is built inside the loop.
 Adds no v0.2.0 feature scope.
@@ -188,7 +192,8 @@ Adds no v0.2.0 feature scope.
     `/sprint-start` reproduces the session-start ritual
   - Single PR (`chore:` prefix), squash merge; no new runtime dependencies
 
-**Sprint 2.2 — data_io**
+#### Sprint 2.2 — data_io
+
 - Execute query / read / write. Results decision (2.2 kickoff):
   database results stay materialized (`list[tuple]`) — the DQ golden
   path returns counts and aggregates, and query results are bounded by
@@ -255,7 +260,8 @@ Adds no v0.2.0 feature scope.
 
 ### Phase 3 — validation + dq → `v0.3.0`
 
-**Sprint 3.1 — validation**
+#### Sprint 3.1 — validation
+
 - Rule set (reconciled at the 3.1 kickoff, resolving the drafted
   list's own divergence note): the shipped count rule is joined by
   `DelayRule` and `NullCountRule`, plus the custom-rule plug-in
@@ -309,7 +315,8 @@ Adds no v0.2.0 feature scope.
   acceptance example runs red before the contract branch and green
   at close.
 
-**Sprint 3.2 — dq**
+#### Sprint 3.2 — dq
+
 - Dimensions (composed from the three rules shipped in 3.1 — no new
   validation rules): volume (shipped thin in Phase 0; its composition
   retypes to the `Rule` protocol internally, no public change),
@@ -378,7 +385,8 @@ decided at 4.2's close; 4.4 has no default — publish requires its own
 explicit decision, and nothing in 4.1–4.3 may assume it (no version moves
 toward 1.0, no rc scaffolding, no publish-flavored docs).
 
-**Sprint 4.1 — API freeze walk (confirmed)**
+#### Sprint 4.1 — API freeze walk (confirmed)
+
 - Rule the five standing design questions at their named checkpoint:
   positional-only protocol members (ruled: flip — parameters after `self`
   are positional-only across all four protocols; renames become legal and
@@ -401,6 +409,7 @@ toward 1.0, no rc scaffolding, no publish-flavored docs).
 
 **Sprint 4.2 — connection ergonomics (confirmed; scope and DoD ratified
 at the 4.2 kickoff, 2026-08-07)**
+
 - URI-style connection strings as a config input, TLS/charset connection
   options, password-in-URI documentation — designed together, additive.
   Zero new public symbols: the surface is new optional fields and
@@ -469,6 +478,7 @@ at the 4.2 kickoff, 2026-08-07)**
 
 **Sprint 4.3 — docs (confirmed at 4.2's close; scope and DoD ratified at
 the 4.3 kickoff, 2026-08-18)**
+
 - Release-readiness documentation on the frozen v0.3.0 surface: a generated
   API reference, the full stability table, and example polish. Zero
   public-surface change and zero behavior change — a docs sprint on a
@@ -524,7 +534,8 @@ the 4.3 kickoff, 2026-08-18)**
   green at every completion claim, README build/read pointer landed, and
   this amendment merged.
 
-**Sprint 4.4 — release gate (no default; own decision)**
+#### Sprint 4.4 — release gate (no default; own decision)
+
 - `v1.0.0rc1` on PyPI → soak period → `v1.0.0`, with its preconditions
   (history hygiene, publish metadata) decided here if it runs.
 

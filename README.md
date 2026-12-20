@@ -25,12 +25,12 @@ Then, after shipping the pipeline, DQ never happens because:
 
 **The reality:**
 
-| What DEs typically do | Problem |
-|----------------------|---------|
-| Ad-hoc `SELECT COUNT(*)` | No tracking, no alerting |
-| Manual null checks | Inconsistent, forgotten |
-| "I'll check it later" | Never happens |
-| No freshness monitoring | Stale data goes unnoticed |
+| What DEs typically do     | Problem                       |
+|---------------------------|-------------------------------|
+| Ad-hoc `SELECT COUNT(*)`  | No tracking, no alerting      |
+| Manual null checks        | Inconsistent, forgotten       |
+| "I'll check it later"     | Never happens                 |
+| No freshness monitoring   | Stale data goes unnoticed     |
 | Custom validation scripts | DRY violation, unmaintainable |
 
 **Why DQ gets skipped:**
@@ -93,15 +93,15 @@ from reade.dq import CompletenessDimension, VolumeDimension, check
 
 ### Module Status
 
-| Module | Status | Notes |
-|--------|--------|-------|
-| `core/` | ✅ API surface | Protocols, enums, errors, models, base ABCs |
-| `config/` | ✅ Hardened (1.1) | YAML / JSON → typed objects; search paths; env overrides |
-| `db/` | ✅ Hardened (1.2) | SQLite / PostgreSQL / MySQL; lifecycle, health check, connect retry; dockerized integration tests |
-| `sql/` | ✅ Hardened (2.1) | `RenderedQuery` render contract; `bind`/`ident` filters; discovery convention; injection tests |
-| `data_io/` | ✅ Hardened (2.2) | Bound-param execution through `execute_query`; streaming CSV reader/writer |
-| `validation/` | ✅ Hardened (3.1) | Count / delay / null-count rules; `Rule` plug-in protocol |
-| `dq/` | ✅ Hardened (3.2) | Volume / freshness / completeness dimensions; `Dimension` plug-in protocol; `check` golden path |
+| Module        | Status            | Notes                                                                                             |
+|---------------|-------------------|---------------------------------------------------------------------------------------------------|
+| `core/`       | ✅ API surface    | Protocols, enums, errors, models, base ABCs                                                       |
+| `config/`     | ✅ Hardened (1.1) | YAML / JSON → typed objects; search paths; env overrides                                          |
+| `db/`         | ✅ Hardened (1.2) | SQLite / PostgreSQL / MySQL; lifecycle, health check, connect retry; dockerized integration tests |
+| `sql/`        | ✅ Hardened (2.1) | `RenderedQuery` render contract; `bind`/`ident` filters; discovery convention; injection tests    |
+| `data_io/`    | ✅ Hardened (2.2) | Bound-param execution through `execute_query`; streaming CSV reader/writer                        |
+| `validation/` | ✅ Hardened (3.1) | Count / delay / null-count rules; `Rule` plug-in protocol                                         |
+| `dq/`         | ✅ Hardened (3.2) | Volume / freshness / completeness dimensions; `Dimension` plug-in protocol; `check` golden path   |
 
 ### API stability
 
@@ -117,7 +117,6 @@ change ships with a design-review note. Protocol member parameters
 Sprint 4.2's additive surface (TLS/charset options, the `uri` input)
 froze through its own design-review notes — recorded as the delta
 section of the walk record.
-
 
 ## Configuration
 
@@ -464,12 +463,14 @@ through one report, and both halves of the split semantic.
 
 **Core database support** — the base install stays light; server drivers
 are opt-in extras:
+
 - SQLite — stdlib, no extra needed
 - PostgreSQL — `pip install 'reade[postgres]'` (psycopg 3)
 - MySQL — `pip install 'reade[mysql]'` (PyMySQL)
 - Both servers — `pip install 'reade[all]'`
 
 **Not in MVP:**
+
 - Trino, Oracle, DB2, ClickHouse, Snowflake
 - Spark, dbt integration
 - Orchestration, CDC, streaming
@@ -478,21 +479,22 @@ are opt-in extras:
 
 ![reaDE Overview](docs/reade_overview.png)
 
-<sub>Diagram source: [`docs/reade_overview.puml`](docs/reade_overview.puml) — regenerate `reade_overview.png` after editing it.</sub>
+Diagram source: [`docs/reade_overview.puml`](docs/reade_overview.puml) — regenerate `reade_overview.png` after editing it.
 
 **reaDE is a Data Engineering SDK that unifies:**
 
-| Module | Responsibility |
-|--------|---------------|
-| `config/` | Parse YAML / JSON → typed objects |
-| `db/` | Connection lifecycle, health check |
-| `sql/` | Render Jinja2 templates → `RenderedQuery` (SQL + bound params) |
-| `data_io/` | Execute SQL, external I/O (incl. CSV readers) |
+| Module        | Responsibility                                                    |
+|---------------|-------------------------------------------------------------------|
+| `config/`     | Parse YAML / JSON → typed objects                                 |
+| `db/`         | Connection lifecycle, health check                                |
+| `sql/`        | Render Jinja2 templates → `RenderedQuery` (SQL + bound params)    |
+| `data_io/`    | Execute SQL, external I/O (incl. CSV readers)                     |
 | `validation/` | Row-count, delay, and null-count rules; custom-rule plug-in point |
-| `dq/` | Data quality dimension aggregation |
+| `dq/`         | Data quality dimension aggregation                                |
 
 **Data Flow:**
-```
+
+```text
 config/ → db/ → sql/ → data_io/ → validation/ → dq/
   │        │      │        │           │          │
 parse   connect  render  execute    validate   aggregate
@@ -502,7 +504,7 @@ parse   connect  render  execute    validate   aggregate
 
 ## Project Structure
 
-```
+```text
 src/reade/
 ├── core/           # Shared foundation (the frozen public API surface)
 │   ├── base/       # ABCs with shared behavior (ConnectionBase, FileLoaderBase)
