@@ -99,7 +99,11 @@ def _matching_key(node: dict[str, Any], segment: str) -> str:
         The matched existing key, or the lowercased segment.
     """
     lowered = segment.lower()
-    for existing in node:
-        if isinstance(existing, str) and existing.lower() == lowered:
-            return existing
-    return lowered
+    return next(
+        (
+            existing
+            for existing in node
+            if isinstance(existing, str) and existing.lower() == lowered
+        ),
+        lowered,
+    )
