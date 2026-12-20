@@ -23,7 +23,6 @@ package "Python Foundation" #E3F2FD {
         [data_io] #64B5F6
         [validation] #64B5F6
         [dq] #64B5F6
-        [utils] #64B5F6
     }
     package "core" #90CAF9 {
         [interfaces] #42A5F5
@@ -49,13 +48,12 @@ package "Python Foundation" #E3F2FD {
 
 legend right
 |= Module |= Role |
-| config | Read JSON / YAML / CSV |
+| config | Read JSON / YAML |
 | db | Connection lifecycle, health check |
 | sql | Jinja2 template → SQL |
 | data_io | Execute query, read / write |
-| validation | Rules: count, delay, schema, ... |
+| validation | Rules: count, delay, null count |
 | dq | Data quality dimensions (volume, freshness, completeness) |
-| utils | Generic helpers |
 --
 **Python Foundation**: Reusable, Maintainable, Scalable, Testable
 //(supports use cases above)//

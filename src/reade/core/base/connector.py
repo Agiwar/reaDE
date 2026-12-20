@@ -62,6 +62,7 @@ class ConnectionBase[T](ABC):
             exc_value: The exception value.
             traceback: The traceback object.
         """
+        del exc_type, exc_value, traceback  # part of the protocol, not needed here
         self.close()
 
     @abstractmethod

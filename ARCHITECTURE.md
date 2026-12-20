@@ -8,7 +8,7 @@
 
 ## 1. Layers
 
-```
+```text
 Use Cases
   ├── Data Quality Apps
   ├── Simple Apps
@@ -16,7 +16,7 @@ Use Cases
         │
         ▼
 Python Foundation          ← reusable, maintainable, scalable, testable
-  ├── Features:  config · db · sql · data_io · validation · dq · utils
+  ├── Features:  config · db · sql · data_io · validation · dq
   ├── core:      interfaces · enums · errors · models
   └── Standards: pyproject.toml · uv · ruff · mypy · PEP8 · pytest
 ```
@@ -28,38 +28,37 @@ The Foundation exists to serve the use cases above it. Features depend on
 
 ## 2. Modules and roles
 
-| Module | Role |
-|---|---|
-| `core` | Interfaces (Protocols), enums, errors, models — shared contracts for all features |
-| `config` | Read JSON / YAML; auto-locate; return typed config objects |
-| `db` | Connection lifecycle, health check, retries |
-| `sql` | Jinja2 template → SQL, with parameter safety |
-| `data_io` | Execute query, read / write results |
-| `validation` | Rules: count, delay, null count; custom-rule plug-in point (Protocol) |
-| `dq` | Data-quality dimensions (volume, freshness, completeness) composed from validation rules |
-| `utils` | Generic helpers; no business logic |
+| Module       | Role                                                                                     |
+|--------------|------------------------------------------------------------------------------------------|
+| `core`       | Interfaces (Protocols), enums, errors, models — shared contracts for all features        |
+| `config`     | Read JSON / YAML; auto-locate; return typed config objects                               |
+| `db`         | Connection lifecycle, health check, retries                                              |
+| `sql`        | Jinja2 template → SQL, with parameter safety                                             |
+| `data_io`    | Execute query, read / write results                                                      |
+| `validation` | Rules: count, delay, null count; custom-rule plug-in point (Protocol)                    |
+| `dq`         | Data-quality dimensions (volume, freshness, completeness) composed from validation rules |
 
 ---
 
 ## 3. Dependency chain
 
-```
+```text
 config → db → sql → data_io → validation → dq
             (core/ underpins everything)
 ```
 
 Rules:
+
 - A module may depend only on `core/` and modules to its **left** in the chain.
 - `dq` is the highest-level feature: it composes `validation`, which uses
   `data_io`, which executes via `db` + `sql`, configured by `config`.
-- `utils` may be used anywhere but depends on nothing except the stdlib.
 - No circular imports — CI should fail on them.
 
 ---
 
 ## 4. Design pattern per feature module
 
-```
+```text
 Interface (Protocol)  →  Base (ABC, only where shared behavior earns it)
                       →  Implementation  →  Factory
 ```
@@ -74,13 +73,13 @@ Interface (Protocol)  →  Base (ABC, only where shared behavior earns it)
 
 ## 5. Standards (enforced by CI)
 
-| Tool | Purpose |
-|---|---|
-| `pyproject.toml` + `uv` | Packaging and dependency management (not pip) |
-| `ruff` 0.6+ | Lint + format (replaces black, isort, flake8) |
-| `mypy` (strict) | Type checking; type hints required on all public functions |
-| `pytest` + coverage | Unit, contract, and integration tests |
-| PEP8 / Google-style docstrings | Style; docstring-first development |
+| Tool                           | Purpose                                                    |
+|--------------------------------|------------------------------------------------------------|
+| `pyproject.toml` + `uv`        | Packaging and dependency management (not pip)              |
+| `ruff` 0.6+                    | Lint + format (replaces black, isort, flake8)              |
+| `mypy` (strict)                | Type checking; type hints required on all public functions |
+| `pytest` + coverage            | Unit, contract, and integration tests                      |
+| PEP8 / Google-style docstrings | Style; docstring-first development                         |
 
 Python 3.12+.
 

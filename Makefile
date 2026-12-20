@@ -1,10 +1,15 @@
 .PHONY: help h install dev-install lint lint-fix format type-check security imports test test-cov check-all pre-commit docs build publish-test publish clean tree
 
-# Colors for terminal output
-BLUE := \033[0;34m
-GREEN := \033[0;32m
-YELLOW := \033[0;33m
-NC := \033[0m # No Color
+# Recipes use bash syntax ([[ ]], read -n); make defaults to /bin/sh
+SHELL := /bin/bash
+
+# Colors for terminal output: printf emits the real escape bytes, so echo
+# renders them under any shell (bash's echo does not interpret \033)
+BLUE := $(shell printf '\033[0;34m')
+GREEN := $(shell printf '\033[0;32m')
+YELLOW := $(shell printf '\033[0;33m')
+# No Color
+NC := $(shell printf '\033[0m')
 
 help: ## Show this help message
 	@echo "$(BLUE)━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━$(NC)"
@@ -42,7 +47,7 @@ format: ## Format code with ruff
 
 type-check: ## Run mypy (strict)
 	@echo "$(BLUE)Type checking...$(NC)"
-	uv run mypy src
+	uv run mypy src tests
 
 security: ## Run bandit security scan
 	@echo "$(BLUE)Running security checks...$(NC)"
@@ -115,9 +120,9 @@ publish: build ## Publish to PyPI
 clean: ## Remove build artifacts and caches
 	@echo "$(BLUE)Cleaning...$(NC)"
 	rm -rf build/ dist/ *.egg-info htmlcov .coverage
-	rm -rf .pytest_cache .mypy_cache .ruff_cache
-	find . -type d -name __pycache__ -exec rm -rf {} +
-	find . -type f -name '*.pyc' -delete
+	rm -rf .pytest_cache .mypy_cache .ruff_cache .import_linter_cache site/
+	find src tests examples -type d -name __pycache__ -exec rm -rf {} +
+	find src tests examples -type f -name '*.pyc' -delete
 	@echo "$(GREEN)Cleaned!$(NC)"
 
 tree: ## Show project structure (src/)
