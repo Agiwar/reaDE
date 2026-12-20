@@ -8,6 +8,61 @@ change between minor versions until 1.0.0.
 reaDE is not published to PyPI — install from a git tag:
 `uv add "git+https://github.com/Agiwar/reaDE@v0.3.0"`.
 
+## [Unreleased]
+
+Changes on `main` after 0.3.0. Not part of any release or tag yet.
+
+### Added
+
+- `config`: URI-style connection input — a `uri` key on
+  `SqliteConfig`, `PostgresConfig`, and `MysqlConfig`, given in the
+  config file, as an env override (`READE__POSTGRES__URI`), or in the
+  mapping passed to `model_validate`. It expands before validation
+  into `host`, `port`, `user`, `password`, and `database` (`database`
+  only for SQLite). Plain schemes only — `sqlite`, `postgresql`,
+  `mysql`; a driver-qualified scheme such as `postgresql+psycopg`
+  raises `ConfigError`. `uri` cannot be mixed with `host`, `port`,
+  `user`, `password`, or `database`: setting any of them beside it
+  raises `ConfigError`. Query parameters are allowlisted per backend
+  to that backend's connection options (below); an unknown,
+  duplicated, or also-explicitly-set parameter raises `ConfigError`,
+  and SQLite URIs take none. The URI string is not kept: the models
+  have no `uri` field, and expansion errors name components and keys,
+  never values.
+- `db`, `config`: TLS and charset connection options, under each
+  driver's own option names — `sslmode`, `sslrootcert`, `sslcert`,
+  `sslkey` (libpq) on `PostgresConnector` and `PostgresConfig`;
+  `charset`, `ssl_ca`, `ssl_cert`, `ssl_key`, `ssl_verify_cert`,
+  `ssl_verify_identity` (pymysql) on `MysqlConnector` and
+  `MysqlConfig`. The connectors take them as keyword-only parameters.
+  reaDE sets no default for any of them: an unset option is left out
+  of the driver call, so the driver decides; an explicit `False` on a
+  boolean option is forwarded as a value.
+
+### Changed
+
+- Breaking: protocol members take positional-only parameters, and
+  keyword calls to them are not supported. This covers
+  `ConnectionInterface.execute`, `ConfigLoader.load`, `Rule.evaluate`,
+  and `Dimension.assess`, the same methods on `ConnectionBase` and
+  `FileLoaderBase`, and every shipped connector, loader, rule, and
+  dimension. Calls that worked on 0.3.0 — `execute(sql, params={...})`,
+  `evaluate(connector=...)`, `assess(connector=...)`, `load(path=...)`
+  — now raise `TypeError`; callers using keywords must switch to
+  positional arguments. Positional calls are unaffected, and
+  implementations may name these parameters freely.
+- Breaking: `uri_scheme` in `DB_METADATA_REGISTRY` now holds the plain
+  scheme — `postgresql` (was `postgresql+psycopg`) and `mysql` (was
+  `mysql+pymysql`); `sqlite` is unchanged. A caller that read the
+  driver-qualified value must change.
+
+### Security
+
+- `config`: the `ConfigError` raised by `load_config` when validation
+  fails lists field paths and messages only, never input values — a
+  secret under a mistyped key cannot appear in the message. The
+  chained `ValidationError` (`__cause__`) still holds the values.
+
 ## [0.3.0] — 2026-08-04
 
 Phase 3 — validation and dq.
