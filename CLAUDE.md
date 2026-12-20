@@ -12,8 +12,7 @@ file: run `echo "$CLD_TASK_FILE"` to get its path. A change is in scope only
 if the ratified plan in that file covers it. If the variable is empty, the
 file is missing, or the plan lacks something you need, stop and ask the
 owner; do not guess. Keep no notes between tasks: what must outlive a task
-goes into the task file. `DEVELOPMENT_PLAN.md` is history: open it only when
-the task file points to a section.
+goes into the task file.
 
 ## Commands
 

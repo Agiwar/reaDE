@@ -5,7 +5,7 @@ All notable changes to reaDE are documented here. The format follows
 [Semantic Versioning](https://semver.org/) with a `0.x` API that may
 change between minor versions until 1.0.0.
 
-reaDE is not yet published to PyPI — install from a git tag:
+reaDE is not published to PyPI — install from a git tag:
 `uv add "git+https://github.com/Agiwar/reaDE@v0.3.0"`.
 
 ## [0.3.0] — 2026-08-04
