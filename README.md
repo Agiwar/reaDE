@@ -52,7 +52,7 @@ Free, open-source, MIT-licensed.
 
 ## Installation
 
-> **Not yet published to PyPI; install from source.**
+> **Not published to PyPI. Install from source.**
 
 ```bash
 # 1. Clone the repo
@@ -68,16 +68,15 @@ source .venv/bin/activate
 
 ## Status
 
-reaDE is **complete as scoped at v0.3.0**, built as a
-[walking skeleton](DEVELOPMENT_PLAN.md): the public API surface in
+reaDE is **complete as scoped at v0.3.0**, built as a walking
+skeleton: the public API surface in
 `core/` landed first, then thin implementations of the whole chain,
 then each module hardened in release-gated sprints. Phase 4 (release
 readiness) is closed — the 44-symbol surface frozen and walked,
 connection ergonomics shipped, the API reference and stability table
-built and CI-gated. Publishing to PyPI is **deliberately deferred**,
-not abandoned: a published 1.0 is a maintenance promise, and it waits
-for a concrete trigger — a real external consumer — rather than
-momentum.
+built and CI-gated. Publishing to PyPI is **not planned**: a published
+1.0 is a maintenance promise, and it would take a concrete trigger — a
+real external consumer — to revisit that.
 
 The entire chain now runs end-to-end against SQLite — see
 [`examples/end_to_end.py`](examples/end_to_end.py):
@@ -465,9 +464,9 @@ through one report, and both halves of the split semantic.
 are opt-in extras:
 
 - SQLite — stdlib, no extra needed
-- PostgreSQL — `pip install 'reade[postgres]'` (psycopg 3)
-- MySQL — `pip install 'reade[mysql]'` (PyMySQL)
-- Both servers — `pip install 'reade[all]'`
+- PostgreSQL — `uv sync --extra postgres` (psycopg 3)
+- MySQL — `uv sync --extra mysql` (PyMySQL)
+- Both servers — `uv sync --extra all`
 
 **Not in MVP:**
 

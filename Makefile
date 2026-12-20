@@ -1,4 +1,4 @@
-.PHONY: help h install dev-install lint lint-fix format type-check security imports test test-cov check-all pre-commit docs build publish-test publish clean tree
+.PHONY: help h install dev-install lint lint-fix format type-check security imports test test-cov check-all pre-commit docs build clean tree
 
 # Recipes use bash syntax ([[ ]], read -n); make defaults to /bin/sh
 SHELL := /bin/bash
@@ -97,23 +97,11 @@ docs: ## Build the API reference (strict) + containment and fidelity gates
 	@sed 's/<[^>]*>/ /g' site/reference/core-interfaces.html | tr -s ' ' | grep -q 'load ( path : Path , / )' || { echo "FAIL: positional-only marker missing from the rendered signature — the template override drifted (see docs_templates/)"; exit 1; }
 	@echo "$(GREEN)Docs built strict-clean; containment and fidelity checks passed$(NC)"
 
-# ==================== Build & Release ====================
+# ==================== Build ====================
 
 build: clean ## Build sdist + wheel into dist/
 	@echo "$(BLUE)Building package...$(NC)"
 	uv build
-
-publish-test: build ## Publish to TestPyPI
-	@echo "$(BLUE)Publishing to TestPyPI...$(NC)"
-	uv publish --publish-url https://test.pypi.org/legacy/
-
-publish: build ## Publish to PyPI
-	@echo "$(YELLOW)Warning: publishing to production PyPI!$(NC)"
-	@read -p "Are you sure? [y/N] " -n 1 -r; \
-	echo; \
-	if [[ $$REPLY =~ ^[Yy]$$ ]]; then \
-		uv publish; \
-	fi
 
 # ==================== Misc ====================
 

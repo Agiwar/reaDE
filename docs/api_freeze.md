@@ -27,7 +27,7 @@ documented beyond its tests — and is marked as such in its docstring.
 **Outcome under this rubric: 44 stable, 0 experimental.** Every module
 completed its hardening sprint (Phases 1–3), and the five standing
 design questions that targeted symbol shapes were all ruled at the 4.1
-kickoff (see `DEVELOPMENT_PLAN.md`, Phase 4), so no condition remains
+kickoff (recorded in the Phase 4 plan), so no condition remains
 open against any pinned symbol. A zero-experimental outcome is the
 expected result of freezing *after* every surface has been hardened
 and every dangling question ruled — the rubric exists so the next
