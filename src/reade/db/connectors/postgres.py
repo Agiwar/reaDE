@@ -19,8 +19,11 @@ else:
 class PostgresConnector(ConnectionBase["psycopg.Connection[tuple[Any, ...]]"]):
     """PostgreSQL connector built on the ``psycopg`` (v3) driver.
 
-    Requires the ``postgres`` extra (``pip install 'reade[postgres]'``);
-    constructing the connector without it raises ``ImportError``.
+    Requires the ``postgres`` extra; constructing the connector without it
+    raises ``ImportError``. In a project that depends on reaDE, run
+    ``uv add "reade[postgres] @ git+https://github.com/Agiwar/reaDE"``; in a
+    clone of the repository, run ``uv sync --extra postgres``. For both server
+    drivers, name ``all`` instead of ``postgres``.
 
     Connections are opened in autocommit mode: each ``execute()`` statement
     is independent, so a failed statement never leaves the connection in a
@@ -94,8 +97,11 @@ class PostgresConnector(ConnectionBase["psycopg.Connection[tuple[Any, ...]]"]):
         super().__init__()
         if psycopg is None:
             raise ImportError(
-                "PostgreSQL support requires the 'postgres' extra: "
-                "pip install 'reade[postgres]'"
+                "PostgreSQL support requires the 'postgres' extra. "
+                "In a project that depends on reaDE: "
+                'uv add "reade[postgres] @ git+https://github.com/Agiwar/reaDE". '
+                "In a clone of the repository: uv sync --extra postgres. "
+                "For both server drivers, name 'all' instead of 'postgres'."
             )
         if connect_attempts < 1:
             raise ValueError(f"connect_attempts must be >= 1, got {connect_attempts}")

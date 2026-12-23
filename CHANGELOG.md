@@ -5,8 +5,14 @@ All notable changes to reaDE are documented here. The format follows
 [Semantic Versioning](https://semver.org/) with a `0.x` API that may
 change between minor versions until 1.0.0.
 
-reaDE is not published to PyPI — install from a git tag:
-`uv add "git+https://github.com/Agiwar/reaDE@v0.3.0"`.
+reaDE is not published to PyPI — install from the git repository:
+
+- The 0.3.0 tag: `uv add "git+https://github.com/Agiwar/reaDE@v0.3.0"`.
+  It lacks everything listed under Unreleased.
+- `main`, with the unreleased changes:
+  `uv add "git+https://github.com/Agiwar/reaDE"`.
+
+Both report version 0.3.0.
 
 ## [Unreleased]
 
@@ -55,6 +61,14 @@ Changes on `main` after 0.3.0. Not part of any release or tag yet.
   scheme — `postgresql` (was `postgresql+psycopg`) and `mysql` (was
   `mysql+pymysql`); `sqlite` is unchanged. A caller that read the
   driver-qualified value must change.
+
+### Fixed
+
+- `db`: the `ImportError` for a missing PostgreSQL or MySQL driver, and
+  the `PostgresConnector` and `MysqlConnector` docstrings, no longer
+  tell the user to install reaDE from PyPI, where it is not published.
+  They give the command for a project that depends on reaDE and the
+  command for a clone of the repository.
 
 ### Security
 
