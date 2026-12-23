@@ -120,6 +120,23 @@ class TestMissingDriver:
         with pytest.raises(ImportError, match=r"reade\[postgres\]"):
             PostgresConnector(host="h", database="d", user="u", password="p")
 
+    def test_import_error_gives_install_commands_that_need_no_index(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(postgres_module, "psycopg", None)
+
+        with pytest.raises(ImportError) as exc_info:
+            PostgresConnector(host="h", database="d", user="u", password="p")
+
+        message = str(exc_info.value)
+        assert "'postgres' extra" in message
+        assert (
+            'uv add "reade[postgres] @ git+https://github.com/Agiwar/reaDE"' in message
+        )
+        assert "uv sync --extra postgres" in message
+        assert "'all'" in message
+        assert "pip install" not in message
+
 
 class TestConnect:
     def test_connect_passes_plain_parameters_to_driver(

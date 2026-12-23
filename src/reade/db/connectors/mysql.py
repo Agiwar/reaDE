@@ -19,8 +19,11 @@ else:
 class MysqlConnector(ConnectionBase["pymysql.connections.Connection[Any]"]):
     """MySQL/MariaDB connector built on the ``pymysql`` driver.
 
-    Requires the ``mysql`` extra (``pip install 'reade[mysql]'``);
-    constructing the connector without it raises ``ImportError``.
+    Requires the ``mysql`` extra; constructing the connector without it
+    raises ``ImportError``. In a project that depends on reaDE, run
+    ``uv add "reade[mysql] @ git+https://github.com/Agiwar/reaDE"``; in a
+    clone of the repository, run ``uv sync --extra mysql``. For both server
+    drivers, name ``all`` instead of ``mysql``.
 
     Connections are opened in autocommit mode: each ``execute()`` statement
     is atomic and immediately durable — pymysql defaults autocommit off,
@@ -103,7 +106,11 @@ class MysqlConnector(ConnectionBase["pymysql.connections.Connection[Any]"]):
         super().__init__()
         if pymysql is None:
             raise ImportError(
-                "MySQL support requires the 'mysql' extra: pip install 'reade[mysql]'"
+                "MySQL support requires the 'mysql' extra. "
+                "In a project that depends on reaDE: "
+                'uv add "reade[mysql] @ git+https://github.com/Agiwar/reaDE". '
+                "In a clone of the repository: uv sync --extra mysql. "
+                "For both server drivers, name 'all' instead of 'mysql'."
             )
         if connect_attempts < 1:
             raise ValueError(f"connect_attempts must be >= 1, got {connect_attempts}")

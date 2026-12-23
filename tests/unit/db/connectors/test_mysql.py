@@ -111,6 +111,21 @@ class TestMissingDriver:
         with pytest.raises(ImportError, match=r"reade\[mysql\]"):
             MysqlConnector(host="h", database="d", user="u", password="p")
 
+    def test_import_error_gives_install_commands_that_need_no_index(
+        self, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        monkeypatch.setattr(mysql_module, "pymysql", None)
+
+        with pytest.raises(ImportError) as exc_info:
+            MysqlConnector(host="h", database="d", user="u", password="p")
+
+        message = str(exc_info.value)
+        assert "'mysql' extra" in message
+        assert 'uv add "reade[mysql] @ git+https://github.com/Agiwar/reaDE"' in message
+        assert "uv sync --extra mysql" in message
+        assert "'all'" in message
+        assert "pip install" not in message
+
 
 class TestConnect:
     def test_connect_passes_plain_parameters_to_driver(

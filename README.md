@@ -192,7 +192,8 @@ for the TLS/charset options and the URI input end to end.
 
 Three connectors share one contract — connect, ping, execute, close —
 behind `ConnectionInterface`; server drivers install as extras
-(`reade[postgres]`, `reade[mysql]`, `reade[all]`).
+(`postgres`, `mysql`, or `all` for both; install commands under
+[MVP Scope](#mvp-scope)).
 
 ```python
 from reade.config import PostgresConfig, load_config
@@ -464,9 +465,30 @@ through one report, and both halves of the split semantic.
 are opt-in extras:
 
 - SQLite — stdlib, no extra needed
-- PostgreSQL — `uv sync --extra postgres` (psycopg 3)
-- MySQL — `uv sync --extra mysql` (PyMySQL)
-- Both servers — `uv sync --extra all`
+- PostgreSQL — the `postgres` extra (psycopg 3)
+- MySQL — the `mysql` extra (PyMySQL)
+- Both servers — the `all` extra
+
+In a clone of this repository, run one of these. `uv sync` keeps only
+the extras named in the command, so use `all` for both drivers:
+
+```bash
+uv sync --extra postgres
+uv sync --extra mysql
+uv sync --extra all
+```
+
+In a project that depends on reaDE, run one of these. They install from
+`main`, not a tag. A project pinned to `v0.3.0` moves to `main` and gets
+every change under Unreleased in the [changelog](CHANGELOG.md), breaking
+ones included; a project already on `main` keeps the commit it has
+locked:
+
+```bash
+uv add "reade[postgres] @ git+https://github.com/Agiwar/reaDE"
+uv add "reade[mysql] @ git+https://github.com/Agiwar/reaDE"
+uv add "reade[all] @ git+https://github.com/Agiwar/reaDE"
+```
 
 **Not in MVP:**
 
