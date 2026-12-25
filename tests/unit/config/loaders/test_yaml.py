@@ -258,7 +258,7 @@ class TestOtherParseFailuresAreUnchanged:
         text = "".join(traceback.format_exception(exc_info.value))
         assert [word for word in FILE_WORDS if word in text] == []
 
-    def test_json_message_gains_no_detail(self, tmp_path: Path) -> None:
+    def test_json_message_has_no_quoting_hint(self, tmp_path: Path) -> None:
         # The base class builds the message for both formats.
         file_path = tmp_path / "db.json"
         file_path.write_text('{"uri": ', encoding="utf-8")
@@ -266,4 +266,6 @@ class TestOtherParseFailuresAreUnchanged:
         with pytest.raises(ConfigError) as exc_info:
             JsonLoader().load(file_path)
 
-        assert str(exc_info.value) == f"Failed to parse {file_path}"
+        assert str(exc_info.value) == (
+            f"Failed to parse {file_path}: not valid JSON: Expecting value: line 1"
+        )
