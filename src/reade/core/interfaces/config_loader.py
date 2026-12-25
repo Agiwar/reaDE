@@ -28,6 +28,8 @@ class ConfigLoader(Protocol):
             ConfigError: If the loader does not handle the file's format,
                 or the content cannot be parsed. For parse failures the
                 original parser exception is attached as the cause
-                (``raise ... from``).
+                (``raise ... from``). A loader whose parser can quote the
+                file in its errors may attach a clean replacement
+                instead, which holds no file content.
         """
         ...

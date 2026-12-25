@@ -76,6 +76,16 @@ Changes on `main` after 0.3.0. Not part of any release or tag yet.
   fails lists field paths and messages only, never input values — a
   secret under a mistyped key cannot appear in the message. The
   chained `ValidationError` (`__cause__`) still holds the values.
+- `config`: a YAML file that cannot be parsed no longer puts its content
+  in the error. In 0.3.0, the YAML parser's error attached to the
+  `ConfigError` can hold the whole file, and the printed traceback can
+  show the line with the mistake, a password included. Now the message
+  says the file is not valid YAML and gives the line the parser reports,
+  if it reports one. The attached error is still a `yaml.YAMLError`, but a
+  replacement: it no longer has the parser's reason (`problem`) or its
+  position (`problem_mark`). Code that reads those must use the line in
+  the message. A YAML value that does not fit its tag, such as `!!int x`,
+  now also attaches a `yaml.YAMLError`, not a `ValueError` or `KeyError`.
 
 ## [0.3.0] — 2026-08-04
 
