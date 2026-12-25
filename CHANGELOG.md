@@ -86,6 +86,16 @@ Changes on `main` after 0.3.0. Not part of any release or tag yet.
   position (`problem_mark`). Code that reads those must use the line in
   the message. A YAML value that does not fit its tag, such as `!!int x`,
   now also attaches a `yaml.YAMLError`, not a `ValueError` or `KeyError`.
+- `config`: a JSON file that cannot be parsed no longer puts its content
+  in the error. In 0.3.0, the JSON parser's error attached to the
+  `ConfigError` holds the whole file, passwords included, in `doc`; the
+  message and the printed traceback do not show it. Now the message says
+  the file is not valid JSON and gives the parser's reason and line, as in
+  `not valid JSON: Invalid \escape: line 3`. The attached error is still a
+  `json.JSONDecodeError` with the reason (`msg`) and the line (`lineno`),
+  but a replacement: `doc` is empty, and `colno` and `pos` are -1, which
+  means "not given". Its text no longer gives the column or the character
+  number either, so only the line says where the mistake is.
 
 ## [0.3.0] — 2026-08-04
 

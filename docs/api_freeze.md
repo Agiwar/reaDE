@@ -178,3 +178,11 @@ Option types stay wide by ruling: `sslmode` is `str`, not a `Literal`
 (libpq's value set has grown before), and cert paths are `str`, not
 `Path` — driver honesty first (the drivers take strings; existence is
 a connect-time fact on the connecting host), freeze asymmetry second.
+
+## After Sprint 4.2 — error content (2026-12-26)
+
+No symbol joined or left the pinned surface — the count stays **44**.
+
+| Change                                                                                                                                                                                                                                                                                    | Kind                                                                | Freeze record                                                                         |
+|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------|---------------------------------------------------------------------------------------|
+| `JsonLoader.load` and `load_config`: the `ConfigError` for a JSON syntax error says the file is not valid JSON and gives the parser's reason and line; the attached `json.JSONDecodeError` is a replacement without file content — `doc` is empty, `colno` and `pos` are -1 ("not given") | Behavior fix, message tier and attached error (no signature change) | Design-review note in the PR titled `fix: keep file content out of JSON parse errors` |
