@@ -11,15 +11,19 @@ Containment: the URI (and the password inside it) is never retained on
 the model, and expansion errors name components and keys, never values.
 """
 
-from typing import TYPE_CHECKING, Any
+import json
+import traceback
+from typing import TYPE_CHECKING, Any, NamedTuple
 from urllib.parse import unquote
 
 import pytest
+from pydantic import BaseModel
 
 from reade.config import MysqlConfig, PostgresConfig, SqliteConfig, load_config
 from reade.core.errors import ConfigError
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from pathlib import Path
 
 PG_URI = (
@@ -199,12 +203,12 @@ class TestQueryParams:
 
         assert config.ssl_verify_cert is True
 
-    def test_unknown_param_rejected_naming_the_key_only(self) -> None:
+    def test_unknown_param_rejected_without_echoing_it(self) -> None:
         with pytest.raises(ConfigError, match="unknown URI query parameter") as exc:
             _pg(uri=f"{PG_URI}?foo=topsecret")
 
         message = str(exc.value)
-        assert "'foo'" in message
+        assert "foo" not in message
         assert "topsecret" not in message
 
     def test_retry_knobs_are_not_uri_content(self) -> None:
@@ -330,3 +334,245 @@ class TestLoadConfigPath:
                 model=PostgresConfig,
                 environ={"READE__POSTGRES__URI": PG_URI},
             )
+
+
+# Every made-up URI part carries this marker, so one search finds a leak.
+INVENTED = "invented"
+LOGIN = f"{INVENTED}-user:{INVENTED}-pass"
+SLASH_LOGIN = f"{INVENTED}-user:{INVENTED}/pass"
+LOOKALIKE_SLASH_LOGIN = f"{INVENTED}-user:{INVENTED}\uff0fpass"
+HOST = f"{INVENTED}-host"
+DATABASE = f"{INVENTED}-db"
+PG_BASE = f"postgresql://{LOGIN}@{HOST}"
+PG_FULL = f"{PG_BASE}/{DATABASE}"
+MY_FULL = f"mysql://{LOGIN}@{HOST}/{DATABASE}"
+
+
+class Rejected(NamedTuple):
+    """A bad input, with what its error must say and must hide."""
+
+    model: type[BaseModel]
+    data: dict[str, Any]
+    says: tuple[str, ...]
+    # Ordinary words this URI contains, beside the marked parts.
+    hides: tuple[str, ...] = ()
+
+
+REJECTED = {
+    "not-a-string": Rejected(
+        PostgresConfig, {"uri": [PG_FULL]}, ("must be a string", "postgresql://")
+    ),
+    "explicit-key-beside-uri": Rejected(
+        PostgresConfig,
+        {"uri": PG_FULL, "host": f"{INVENTED}-other"},
+        ("who and where", "'host'"),
+    ),
+    # The parser itself refuses these three.
+    "unpaired-bracket": Rejected(
+        PostgresConfig,
+        {"uri": f"postgresql://{LOGIN}@[{HOST}/{DATABASE}"},
+        ("cannot be parsed", "percent-encode"),
+    ),
+    "bracketed-host-not-an-ip": Rejected(
+        PostgresConfig,
+        {"uri": f"postgresql://{LOGIN}@[{HOST}]/{DATABASE}"},
+        ("cannot be parsed", "percent-encode"),
+    ),
+    "unicode-lookalike": Rejected(
+        PostgresConfig,
+        {"uri": f"postgresql://{LOOKALIKE_SLASH_LOGIN}@{HOST}/{DATABASE}"},
+        ("cannot be parsed", "percent-encode"),
+    ),
+    "driver-in-scheme": Rejected(
+        PostgresConfig,
+        {"uri": f"postgresql+{INVENTED}://{LOGIN}@{HOST}/{DATABASE}"},
+        ("driver-qualified", "postgresql://"),
+    ),
+    # Without a scheme, the user name sits where the scheme belongs.
+    "no-scheme-plus-in-user": Rejected(
+        PostgresConfig,
+        {"uri": f"{INVENTED}+{LOGIN}@{HOST}/{DATABASE}"},
+        ("driver-qualified", "postgresql://"),
+    ),
+    "no-scheme-with-login": Rejected(
+        PostgresConfig,
+        {"uri": f"{LOGIN}@{HOST}/{DATABASE}"},
+        ("does not match this backend", "postgresql://"),
+    ),
+    "no-scheme-no-login": Rejected(
+        PostgresConfig,
+        {"uri": f"{HOST}/{DATABASE}"},
+        ("not a valid connection URI", "postgresql://"),
+    ),
+    "other-backend-scheme": Rejected(
+        PostgresConfig,
+        {"uri": MY_FULL},
+        ("does not match this backend", "postgresql://"),
+        hides=("mysql",),
+    ),
+    "fragment": Rejected(
+        PostgresConfig, {"uri": f"{PG_FULL}#{INVENTED}-fragment"}, ("no fragment",)
+    ),
+    "sqlite-host": Rejected(
+        SqliteConfig,
+        {"uri": f"sqlite://{HOST}/{DATABASE}"},
+        ("no host", "sqlite:///path"),
+    ),
+    "sqlite-query": Rejected(
+        SqliteConfig,
+        {"uri": f"sqlite:///{DATABASE}?{INVENTED}-key={INVENTED}-value"},
+        ("no query parameters",),
+    ),
+    "sqlite-no-database": Rejected(
+        SqliteConfig, {"uri": "sqlite:///"}, ("missing its database component",)
+    ),
+    "port-not-a-number": Rejected(
+        PostgresConfig,
+        {"uri": f"{PG_BASE}:{INVENTED}-port/{DATABASE}"},
+        ("invalid port",),
+    ),
+    "port-out-of-range": Rejected(
+        PostgresConfig,
+        {"uri": f"{PG_BASE}:70000/{DATABASE}"},
+        ("invalid port",),
+        hides=("70000",),
+    ),
+    # A raw slash ends the host part early, so the start of the password
+    # is read as the port.
+    "slash-in-password": Rejected(
+        PostgresConfig,
+        {"uri": f"postgresql://{SLASH_LOGIN}@{HOST}/{DATABASE}"},
+        ("invalid port", "percent-encode"),
+    ),
+    "no-user": Rejected(
+        PostgresConfig,
+        {"uri": f"postgresql://:{INVENTED}@{HOST}/{DATABASE}"},
+        ("missing its user component",),
+    ),
+    "no-password": Rejected(
+        PostgresConfig,
+        {"uri": f"postgresql://{INVENTED}-user@{HOST}/{DATABASE}"},
+        ("missing its password component",),
+    ),
+    "no-host": Rejected(
+        PostgresConfig,
+        {"uri": f"postgresql://{LOGIN}@/{DATABASE}"},
+        ("missing its host component",),
+    ),
+    "no-database": Rejected(
+        PostgresConfig, {"uri": PG_BASE}, ("missing its database component",)
+    ),
+    "two-database-segments": Rejected(
+        PostgresConfig, {"uri": f"{PG_FULL}/{INVENTED}"}, ("single path segment",)
+    ),
+    "unknown-parameter": Rejected(
+        PostgresConfig,
+        {"uri": f"{PG_FULL}?{INVENTED}-key={INVENTED}-value"},
+        ("unknown URI query parameter", "'sslmode'"),
+    ),
+    "duplicate-parameter": Rejected(
+        PostgresConfig,
+        {"uri": f"{PG_FULL}?sslmode={INVENTED}-1&sslmode={INVENTED}-2"},
+        ("duplicate URI query parameter",),
+        hides=("sslmode",),
+    ),
+    "parameter-and-explicit-key": Rejected(
+        PostgresConfig,
+        {"uri": f"{PG_FULL}?sslmode={INVENTED}-1", "sslmode": f"{INVENTED}-2"},
+        ("conflicts with the explicit",),
+        hides=("sslmode",),
+    ),
+}
+
+
+def _build_directly(case: Rejected, folder: "Path") -> None:
+    case.model.model_validate(case.data)
+
+
+def _load_from_file(case: Rejected, folder: "Path") -> None:
+    file_path = folder / "db.json"
+    file_path.write_text(json.dumps(case.data), encoding="utf-8")
+    load_config(file_path, model=case.model, environ={})
+
+
+@pytest.mark.parametrize(
+    "build",
+    [
+        pytest.param(_build_directly, id="direct"),
+        pytest.param(_load_from_file, id="load-config"),
+    ],
+)
+@pytest.mark.parametrize(
+    "case", [pytest.param(case, id=name) for name, case in REJECTED.items()]
+)
+class TestRejectedUriIsNeverShown:
+    """A bad URI is explained without repeating any of it."""
+
+    def test_message_names_uri_and_the_problem(
+        self,
+        case: Rejected,
+        build: "Callable[[Rejected, Path], None]",
+        tmp_path: "Path",
+    ) -> None:
+        with pytest.raises(ConfigError) as exc_info:
+            build(case, tmp_path)
+
+        message = str(exc_info.value)
+        assert "'uri'" in message
+        assert [text for text in case.says if text not in message] == []
+
+    def test_message_shows_no_part_of_the_uri(
+        self,
+        case: Rejected,
+        build: "Callable[[Rejected, Path], None]",
+        tmp_path: "Path",
+    ) -> None:
+        with pytest.raises(ConfigError) as exc_info:
+            build(case, tmp_path)
+
+        message = str(exc_info.value)
+        assert [text for text in (INVENTED, *case.hides) if text in message] == []
+
+    def test_no_other_error_is_attached(
+        self,
+        case: Rejected,
+        build: "Callable[[Rejected, Path], None]",
+        tmp_path: "Path",
+    ) -> None:
+        # Hiding the parser's error from the printout is not enough: error
+        # reporting tools also read the context, so both must be empty.
+        with pytest.raises(ConfigError) as exc_info:
+            build(case, tmp_path)
+
+        assert exc_info.value.__cause__ is None
+        assert exc_info.value.__context__ is None
+
+    def test_full_traceback_text_shows_no_part_of_the_uri(
+        self,
+        case: Rejected,
+        build: "Callable[[Rejected, Path], None]",
+        tmp_path: "Path",
+    ) -> None:
+        with pytest.raises(ConfigError) as exc_info:
+            build(case, tmp_path)
+
+        text = "".join(traceback.format_exception(exc_info.value))
+        assert INVENTED not in text
+
+
+class TestBadOptionValueInUri:
+    @pytest.mark.parametrize("option", ["ssl_verify_cert", "ssl_verify_identity"])
+    def test_load_config_names_the_option_not_its_value(
+        self, option: str, tmp_path: "Path"
+    ) -> None:
+        file_path = tmp_path / "db.json"
+        uri = f"{MY_FULL}?{option}={INVENTED}-value"
+        file_path.write_text(json.dumps({"uri": uri}), encoding="utf-8")
+
+        with pytest.raises(ConfigError) as exc_info:
+            load_config(file_path, model=MysqlConfig, environ={})
+
+        message = str(exc_info.value)
+        assert option in message
+        assert "valid boolean" in message
+        assert INVENTED not in message
