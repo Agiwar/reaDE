@@ -44,7 +44,9 @@ class FileLoaderBase(ABC):
             ConfigError: If this loader does not handle the file's
                 format, or the content cannot be parsed. For parse
                 failures the original parser exception is attached as
-                the cause (``raise ... from``).
+                the cause (``raise ... from``). A loader whose parser
+                can quote the file in its errors may attach a clean
+                replacement instead, which holds no file content.
         """
         suffix = path.suffix.lower()
         if suffix not in {file_type.value for file_type in self.file_types}:
@@ -56,7 +58,11 @@ class FileLoaderBase(ABC):
         except ReadeError:
             raise
         except Exception as e:
-            raise ConfigError(f"Failed to parse {path}") from e
+            message = f"Failed to parse {path}"
+            detail = self._parse_failure_detail(e)
+            if detail:
+                message = f"{message}: {detail}"
+            raise ConfigError(message) from e
 
     @abstractmethod
     def _parse_content(self, content: str) -> dict[str, Any]:
@@ -64,7 +70,9 @@ class FileLoaderBase(ABC):
 
         Implementations are format-specific and must not perform error
         mapping: any exception raised here is wrapped into ``ConfigError``
-        by ``load``.
+        by ``load``. An implementation may replace a parser error that
+        can quote the file with a clean one. That is not mapping: the
+        replacement is still wrapped by ``load``.
 
         Args:
             content: Raw file content.
@@ -72,3 +80,18 @@ class FileLoaderBase(ABC):
         Returns:
             Parsed configuration as a dictionary.
         """
+
+    def _parse_failure_detail(self, _error: Exception, /) -> str:
+        """Return text to add to the ``Failed to parse <path>`` message.
+
+        Internal to reaDE: only its own loaders override this. It is not
+        an extender hook, it is not pinned, and it may change at any time.
+
+        Args:
+            _error: The exception ``_parse_content`` raised.
+
+        Returns:
+            Text that is safe to show, so never any file content. Empty,
+            the default, adds nothing to the message.
+        """
+        return ""
